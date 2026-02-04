@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#e91e63">
+<meta charset="UTF-8">
+<title>📚 Pengingat Tugas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root {
+  --bg: #ffe4f0;
+  --card: #ffffff;
+  --primary: #e91e63;
+  --text: #4a0033;
+  --danger: #ef4444;
+  --success: #22c55e;
+}
+
+/* ====== TEMA ====== */
+.theme-hitam { --bg:#000; --card:#111; --primary:#444; --text:#fff; }
+.theme-coklat { --bg:#3b2a1a; --card:#4a3420; --primary:#8b5a2b; --text:#f5e6d3; }
+.theme-pink { --bg:#ffe4f0; --card:#ffffff; --primary:#e91e63; --text:#4a0033; }
+.theme-ungu { --bg:#1e1b4b; --card:#312e81; --primary:#7c3aed; --text:#ede9fe; }
+.theme-hijau { --bg:#052e16; --card:#064e3b; --primary:#22c55e; --text:#ecfdf5; }
+.theme-merah { --bg:#3f0a0a; --card:#7f1d1d; --primary:#ef4444; --text:#fee2e2; }
+.theme-oren { --bg:#431407; --card:#7c2d12; --primary:#f97316; --text:#ffedd5; }
+.theme-putih { --bg:#f5f5f5; --card:#ffffff; --primary:#2563eb; --text:#111; }
+
+/* ====== BASIC ====== */
+body{
+  margin:0; font-family:system-ui, Arial, sans-serif;
+  background:var(--bg); color:var(--text);
+  min-height:100vh; padding:20px; text-align:center;
+}
+h1{ margin-bottom:10px; }
+.app{
+  max-width:480px; margin:0 auto; background:var(--card);
+  border-radius:16px; padding:16px;
+  box-shadow:0 10px 30px rgba(0,0,0,.2);
+}
+
+/* ====== THEME DROPDOWN ====== */
+.theme-box{ position:relative; margin-bottom:12px; }
+.theme-btn{
+  background:var(--primary); color:#fff; border:none;
+  padding:10px 14px; border-radius:8px; cursor:pointer; font-weight:600;
+}
+.theme-menu{
+  display:none; position:absolute; left:50%; transform:translateX(-50%);
+  background:var(--card); border-radius:10px; padding:8px; margin-top:6px;
+  box-shadow:0 5px 20px rgba(0,0,0,.2); z-index:10;
+}
+.theme-menu button{
+  display:block; width:100%; margin:4px 0; padding:8px;
+  border-radius:6px; border:none; cursor:pointer;
+  background:var(--primary); color:#fff; font-size:14px;
+}
+
+/* ====== FORM ====== */
+.form{ display:flex; flex-direction:column; gap:10px; }
+input, button{ padding:12px; font-size:16px; border-radius:8px; border:none; }
+input{ border:1px solid rgba(0,0,0,.2); }
+button{ background:var(--primary); color:#fff; cursor:pointer; font-weight:600; }
+
+/* ====== LIST ====== */
+ul{ list-style:none; padding:0; margin-top:16px; }
+li{
+  margin-bottom:10px; padding:12px; border-radius:10px; text-align:left;
+  display:flex; gap:10px; align-items:flex-start; color:#fff;
+}
+/* FULL COLOR STATUS */
+li.pending{ background:var(--danger); }
+li.done{ background:var(--success); }
+
+.task-content{ flex:1; }
+.task-title{ font-weight:bold; margin-bottom:4px; }
+.task-meta{ font-size:13px; opacity:.9; }
+.actions{ display:flex; flex-direction:column; gap:6px; }
+.actions button{ font-size:12px; padding:6px 8px; background:rgba(0,0,0,.35); }
+.btn-delete{ background:rgba(0,0,0,.55); }
+</style>
+</head>
+
+<body class="theme-pink">
+<h1>📚 Pengingat Tugas</h1>
+
+<div class="app">
+  <div class="theme-box">
+    <button class="theme-btn" onclick="toggleThemeMenu()">🎨 Tema</button>
+    <div class="theme-menu" id="themeMenu">
+      <button onclick="setTheme('theme-hitam')">Hitam</button>
+      <button onclick="setTheme('theme-coklat')">Coklat</button>
+      <button onclick="setTheme('theme-pink')">Pink</button>
+      <button onclick="setTheme('theme-ungu')">Ungu</button>
+      <button onclick="setTheme('theme-hijau')">Hijau</button>
+      <button onclick="setTheme('theme-merah')">Merah</button>
+      <button onclick="setTheme('theme-oren')">Oren</button>
+      <button onclick="setTheme('theme-putih')">Putih</button>
+    </div>
+  </div>
+
+  <div class="form">
+    <input type="text" id="title" placeholder="Nama tugas">
+    <input type="text" id="detail" placeholder="Detail tugas">
+    <input type="date" id="date">
+    <input type="time" id="time">
+    <button id="addBtn">Tambah Tugas</button>
+  </div>
+
+  <ul id="taskList"></ul>
+</div>
+
+<script>
+// ====== THEME ======
+const themeMenu = document.getElementById("themeMenu");
+function toggleThemeMenu(){
+  themeMenu.style.display = themeMenu.style.display === "block" ? "none" : "block";
+}
+function setTheme(themeName){
+  document.body.className = themeName;
+  localStorage.setItem("theme", themeName);
+  themeMenu.style.display = "none";
+}
+const savedTheme = localStorage.getItem("theme");
+if (savedTheme) document.body.className = savedTheme; else document.body.className = "theme-pink";
+
+// ====== NOTIFICATION PERMISSION ======
+if ("Notification" in window && Notification.permission !== "granted") {
+  Notification.requestPermission();
+}
+
+// ====== DATA ======
+const titleInput = document.getElementById("title");
+const detailInput = document.getElementById("detail");
+const dateInput = document.getElementById("date");
+const timeInput = document.getElementById("time");
+const addBtn = document.getElementById("addBtn");
+const taskList = document.getElementById("taskList");
+
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+let timers = {}; // simpan timeout tiap tugas
+
+function saveTasks(){ localStorage.setItem("tasks", JSON.stringify(tasks)); }
+
+// ====== RENDER ======
+function renderTasks(){
+  taskList.innerHTML = "";
+  tasks.forEach((task, index)=>{
+    const li = document.createElement("li");
+    li.className = task.done ? "done" : "pending";
+    li.innerHTML = `
+      <div class="task-content">
+        <div class="task-title">${task.title}</div>
+        <div>${task.detail}</div>
+        <div class="task-meta">📅 ${task.date} ⏰ ${task.time}</div>
+        <div>Status: ${task.done ? "✅ Selesai" : "⏳ Belum dikerjakan"}</div>
+      </div>
+      <div class="actions">
+        <button onclick="toggleDone(${index})">${task.done ? "Batal" : "Selesai"}</button>
+        <button class="btn-delete" onclick="deleteTask(${index})">Hapus</button>
+      </div>
+    `;
+    taskList.appendChild(li);
+  });
+}
+
+// ====== ACTIONS ======
+function deleteTask(index){
+  if (timers[index]) { clearTimeout(timers[index]); delete timers[index]; }
+  tasks.splice(index,1);
+  saveTasks(); renderTasks();
+}
+
+function toggleDone(index){
+  tasks[index].done = !tasks[index].done;
+
+  // kalau jadi selesai -> batalkan alarm
+  if (tasks[index].done) {
+    if (timers[index]) { clearTimeout(timers[index]); delete timers[index]; }
+  } else {
+    // kalau dibatalkan (jadi belum) -> pasang lagi alarm
+    scheduleNotification(tasks[index], index);
+  }
+  saveTasks(); renderTasks();
+}
+
+// ====== ADD ======
+addBtn.addEventListener("click", ()=>{
+  const title = titleInput.value.trim();
+  const detail = detailInput.value.trim();
+  const date = dateInput.value;
+  const time = timeInput.value;
+  if (!title || !detail || !date || !time) { alert("Isi semua kolom dulu ya!"); return; }
+
+  const task = { title, detail, date, time, done:false };
+  tasks.push(task);
+  saveTasks(); renderTasks();
+  const index = tasks.length - 1;
+  scheduleNotification(task, index);
+
+  titleInput.value = ""; detailInput.value = ""; dateInput.value = ""; timeInput.value = "";
+});
+
+// ====== NOTIFICATION + ALARM ======
+function scheduleNotification(task, index){
+  const taskTime = new Date(task.date + "T" + task.time).getTime();
+  const now = Date.now();
+  const delay = taskTime - now;
+  if (delay > 0) {
+    timers[index] = setTimeout(()=>{
+      // cek lagi: kalau belum selesai -> bunyi
+      if (tasks[index] && !tasks[index].done) {
+        if (Notification.permission === "granted") {
+          new Notification("⏰ Pengingat Tugas", { body: task.title + " - " + task.detail });
+        }
+        const audio = new Audio("https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg");
+        audio.play();
+      }
+    }, delay);
+  }
+}
+
+// ====== LOAD ======
+renderTasks();
+// pas load, pasang lagi alarm buat tugas yang belum selesai
+tasks.forEach((task, index)=>{
+  if (!task.done) scheduleNotification(task, index);
+});
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("service-worker.js");
+}
+</script>
+</body>
+</html>
